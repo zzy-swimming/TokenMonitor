@@ -3,6 +3,7 @@
   import { modelColor, formatCost, formatModelCost, formatTokens, deviceColor, deviceDisplayNames } from "../utils/format.js";
   import { settings } from "../stores/settings.js";
   import { logger } from "../utils/logger.js";
+  import { tr } from "../i18n/index.js";
   import type { AccordionToggleDetail, DeviceSummary, ModelSummary, ProjectUsage, SessionUsage, SubagentStats } from "../types/index.js";
 
   const ACCORDION_TRANSITION_MS = 120;
@@ -30,10 +31,10 @@
     return p.path ?? "";
   }
 
-  function sessionLabel(s: SessionUsage): string {
+  function sessionLabel(s: SessionUsage, untitled: string): string {
     if (s.title) return s.title;
     const id = s.key.split(":").pop() ?? s.key;
-    return `Untitled · ${id.slice(0, 8)}`;
+    return `${untitled} · ${id.slice(0, 8)}`;
   }
 
   function toggleProject(p: ProjectUsage) {
@@ -117,11 +118,11 @@
 
 <div class="bd">
   <div class="bd-head">
-    <span class="bd-title">Breakdown</span>
+    <span class="bd-title">{$tr.breakdown}</span>
   </div>
 
   {#if subagentStats}
-    <div class="bd-sep">Agents</div>
+    <div class="bd-sep">{$tr.agents}</div>
 
     <!-- Main agent row -->
     <button
@@ -131,7 +132,7 @@
     >
       <span class="ind"><span class="ind-shape"></span></span>
       <span class="agent-bar" style="background:var(--scope-main)"></span>
-      <span class="agent-name">Main</span>
+      <span class="agent-name">{$tr.mainAgent}</span>
       {#if subagentStats.main.top_models.length > 0}
         <span class="agent-dots" class:hidden={accordionStates.main}>
           {#each subagentStats.main.top_models as m}
@@ -153,7 +154,7 @@
                 <span class="sub-name">{m.display_name}</span>
                 <span class="sub-cost">{formatModelCost(m.cost, m.pricing_available, m.model_key)}</span>
               </div>
-              <div class="sub-tokens">{formatTokens(m.input_tokens)} in · {formatTokens(m.output_tokens)} out{#if m.cache_read_tokens > 0} · {formatTokens(m.cache_read_tokens)} cache{/if}</div>
+              <div class="sub-tokens">{formatTokens(m.input_tokens)} {$tr.tokIn} · {formatTokens(m.output_tokens)} {$tr.tokOut}{#if m.cache_read_tokens > 0} · {formatTokens(m.cache_read_tokens)} {$tr.tokCache}{/if}</div>
             </div>
           </div>
           {/each}
@@ -169,7 +170,7 @@
     >
       <span class="ind"><span class="ind-shape"></span></span>
       <span class="agent-bar" style="background:var(--scope-sub)"></span>
-      <span class="agent-name">Subagents <span class="agent-meta">· {subagentStats.subagents.session_count}</span></span>
+      <span class="agent-name">{$tr.subagents} <span class="agent-meta">· {subagentStats.subagents.session_count}</span></span>
       {#if subagentStats.subagents.top_models.length > 0}
         <span class="agent-dots" class:hidden={accordionStates.subagents}>
           {#each subagentStats.subagents.top_models as m}
@@ -191,7 +192,7 @@
                 <span class="sub-name">{m.display_name}</span>
                 <span class="sub-cost">{formatModelCost(m.cost, m.pricing_available, m.model_key)}</span>
               </div>
-              <div class="sub-tokens">{formatTokens(m.input_tokens)} in · {formatTokens(m.output_tokens)} out{#if m.cache_read_tokens > 0} · {formatTokens(m.cache_read_tokens)} cache{/if}</div>
+              <div class="sub-tokens">{formatTokens(m.input_tokens)} {$tr.tokIn} · {formatTokens(m.output_tokens)} {$tr.tokOut}{#if m.cache_read_tokens > 0} · {formatTokens(m.cache_read_tokens)} {$tr.tokCache}{/if}</div>
             </div>
           </div>
           {/each}
@@ -203,10 +204,10 @@
     {#if subagentStats.main.added_lines > 0 || subagentStats.main.removed_lines > 0 || subagentStats.subagents.added_lines > 0 || subagentStats.subagents.removed_lines > 0}
       <div class="ch-row">
         {#if subagentStats.main.added_lines > 0 || subagentStats.main.removed_lines > 0}
-          <div><span class="ch-scope">main</span> <span class="ch-plus">+{subagentStats.main.added_lines.toLocaleString()}</span>/<span class="ch-minus">&minus;{subagentStats.main.removed_lines.toLocaleString()}</span></div>
+          <div><span class="ch-scope">{$tr.mainAgent}</span> <span class="ch-plus">+{subagentStats.main.added_lines.toLocaleString()}</span>/<span class="ch-minus">&minus;{subagentStats.main.removed_lines.toLocaleString()}</span></div>
         {/if}
         {#if subagentStats.subagents.added_lines > 0 || subagentStats.subagents.removed_lines > 0}
-          <div><span class="ch-scope">sub</span> <span class="ch-plus">+{subagentStats.subagents.added_lines.toLocaleString()}</span>/<span class="ch-minus">&minus;{subagentStats.subagents.removed_lines.toLocaleString()}</span></div>
+          <div><span class="ch-scope">{$tr.subagents}</span> <span class="ch-plus">+{subagentStats.subagents.added_lines.toLocaleString()}</span>/<span class="ch-minus">&minus;{subagentStats.subagents.removed_lines.toLocaleString()}</span></div>
         {/if}
       </div>
     {/if}
@@ -214,17 +215,17 @@
 
   <!-- Projects section (Claude/Codex sessions grouped by git repository) -->
   {#if visibleProjects.length > 0}
-    <div class="bd-sep">Projects</div>
+    <div class="bd-sep">{$tr.projects}</div>
     {#each visibleProjects as project (projectKey(project))}
       {@const open = openProject === projectKey(project)}
       <button
         class="agent-row"
         class:open
         onclick={() => toggleProject(project)}
-        title={project.path ?? "Sessions with no working directory"}
+        title={project.path ?? $tr.noProject}
       >
         <span class="ind"><span class="ind-shape"></span></span>
-        <span class="agent-name proj-name">{project.path ? project.name : "No project"} <span class="agent-meta">· {project.session_count}</span></span>
+        <span class="agent-name proj-name">{project.path ? project.name : $tr.noProject} <span class="agent-meta">· {project.session_count}</span></span>
         <span class="agent-cost">{formatCost(project.cost)}</span>
         <span class="agent-pct">{projectsTotalCost > 0 ? ((project.cost / projectsTotalCost) * 100).toFixed(0) : "—"}%</span>
       </button>
@@ -236,28 +237,28 @@
               <span class="sub-bar" style="background:var(--scope-main)"></span>
               <div class="sub-info">
                 <div class="sub-name-row">
-                  <span class="sub-name" title={sessionLabel(s)}>{sessionLabel(s)}</span>
+                  <span class="sub-name" title={sessionLabel(s, $tr.untitled)}>{sessionLabel(s, $tr.untitled)}</span>
                   <span class="sub-cost">{formatCost(s.cost)}</span>
                 </div>
-                <div class="sub-tokens">{formatTokens(s.tokens)} tokens{#if s.subagent_cost > 0 && s.cost > 0} · {((s.subagent_cost / s.cost) * 100).toFixed(0)}% subagents{/if}</div>
+                <div class="sub-tokens">{formatTokens(s.tokens)} tokens{#if s.subagent_cost > 0 && s.cost > 0} · {$tr.subagentsPct(((s.subagent_cost / s.cost) * 100).toFixed(0))}{/if}</div>
               </div>
             </div>
             {/each}
             {#if project.session_count > project.sessions.length}
-              <div class="sub-more">+{project.session_count - project.sessions.length} smaller sessions</div>
+              <div class="sub-more">{$tr.moreSmallerSessions(project.session_count - project.sessions.length)}</div>
             {/if}
           </div>
         </div>
       {/if}
     {/each}
     {#if projects.length > MAX_VISIBLE_PROJECTS}
-      <div class="sub-more">+{projects.length - MAX_VISIBLE_PROJECTS} more projects</div>
+      <div class="sub-more">{$tr.moreProjects(projects.length - MAX_VISIBLE_PROJECTS)}</div>
     {/if}
   {/if}
 
   <!-- Models section -->
   {#if rows.length > 0}
-    <div class="bd-sep">Models</div>
+    <div class="bd-sep">{$tr.models}</div>
     {#each rows as row}
       <div class="model-row">
         <span class="model-bar" style="background:{modelColor(row.model_key)}"></span>
@@ -270,7 +271,7 @@
 
   <!-- Devices section (only when SSH hosts configured) -->
   {#if sortedDevices.length > 0}
-    <div class="bd-sep">Devices</div>
+    <div class="bd-sep">{$tr.devices}</div>
 
     <button
       class="agent-row"
@@ -278,7 +279,7 @@
       onclick={() => toggleAccordion("devices")}
     >
       <span class="ind"><span class="ind-shape"></span></span>
-      <span class="agent-name">Devices <span class="agent-meta">· {sortedDevices.length}</span></span>
+      <span class="agent-name">{$tr.devices} <span class="agent-meta">· {sortedDevices.length}</span></span>
       <span class="agent-cost">{formatCost(devicesTotalCost)}</span>
     </button>
     {#if accordionStates.devices}
@@ -291,7 +292,7 @@
               <span class="device-name-row">
                 <span class="device-name">{deviceNames.get(device.device) ?? device.device}</span>
                 {#if device.is_local}
-                  <span class="device-badge">This device</span>
+                  <span class="device-badge">{$tr.thisDevice}</span>
                 {/if}
                 <span class="device-cost">{formatCost(device.total_cost)}</span>
               </span>
@@ -300,7 +301,7 @@
           {/each}
           {#if hasMoreDevices}
             <button class="device-more" onclick={() => onShowAllDevices?.()} type="button">
-              +{sortedDevices.length - MAX_VISIBLE_DEVICES} more →
+              {$tr.moreCount(sortedDevices.length - MAX_VISIBLE_DEVICES)}
             </button>
           {/if}
         </div>

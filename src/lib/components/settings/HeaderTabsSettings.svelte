@@ -17,6 +17,7 @@
   import type { HeaderTabConfig, UsageProvider } from "../../types/index.js";
   import Toggle from "../Toggle.svelte";
   import ProviderLogo from "../ProviderLogo.svelte";
+  import { localizeHeaderLabel, tr } from "../../i18n/index.js";
 
   let current = $derived($settings as SettingsType);
 
@@ -48,7 +49,7 @@
     HEADER_TAB_FIELDS.filter(({ provider }) => current.headerTabs[provider].enabled).map(
       ({ provider }) => ({
         value: provider,
-        label: DEFAULT_HEADER_TABS[provider]?.label ?? provider,
+        label: localizeHeaderLabel(provider, DEFAULT_HEADER_TABS[provider]?.label ?? provider, $tr),
       }),
     ),
   );
@@ -106,9 +107,9 @@
 
 <div class="block">
   <button class="row collapsible-toggle" type="button" aria-expanded={headerExpanded} onclick={() => (headerExpanded = !headerExpanded)}>
-    <span class="label">Header Tabs</span>
+    <span class="label">{$tr.headerTabs}</span>
     <div class="collapsible-right">
-      <span class="count">{countEnabled()} of {HEADER_TAB_FIELDS.length}</span>
+      <span class="count">{$tr.ofCount(countEnabled(), HEADER_TAB_FIELDS.length)}</span>
       <svg class="collapsible-chevron" class:open={headerExpanded} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="6 9 12 15 18 9"></polyline>
       </svg>
@@ -125,13 +126,14 @@
             onChange={(p) => (previewActive = p)}
           />
         {:else}
-          <div class="header-preview-empty">Enable at least one tab to see the preview.</div>
+          <div class="header-preview-empty">{$tr.enableAtLeastOneTab}</div>
         {/if}
       </div>
-      <div class="chip-row" role="group" aria-label="Header tabs visibility">
+      <div class="chip-row" role="group" aria-label={$tr.headerTabs}>
         {#each HEADER_TAB_FIELDS as tab}
           {@const enabled = current.headerTabs[tab.provider].enabled}
           {@const lastEnabled = enabled && countEnabled() <= 1}
+          {@const displayTitle = localizeHeaderLabel(tab.provider, tab.title, $tr)}
           <button
             type="button"
             class="chip"
@@ -139,14 +141,14 @@
             data-provider={tab.provider}
             disabled={lastEnabled}
             aria-pressed={enabled}
-            aria-label={`${enabled ? "Hide" : "Show"} ${tab.title} tab`}
-            title={lastEnabled ? "At least one tab must stay visible." : tab.title}
+            aria-label={`${displayTitle}`}
+            title={displayTitle}
             onclick={() => handleToggleVisibility(tab.provider)}
           >
             <span class={`chip-logo ${tab.logoKind}`} aria-hidden="true">
               <ProviderLogo kind={tab.logoKind} size={13} />
             </span>
-            <span class="chip-label">{tab.title}</span>
+            <span class="chip-label">{displayTitle}</span>
             <svg class="chip-check" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="5 12 10 17 19 7"></polyline>
             </svg>

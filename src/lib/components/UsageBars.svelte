@@ -24,6 +24,7 @@
   import { popoverVisible } from "../visibility.js";
   import { fetchRateLimits } from "../stores/rateLimits.js";
   import ResetTimeline from "./ResetTimeline.svelte";
+  import { tr, locale, localizeDuration, localizeResetLabel, localizeWindowLabel } from "../i18n/index.js";
 
   interface Props {
     providerLabel?: string;
@@ -110,7 +111,7 @@
 
   // "Opus 4.1 $900 · Sonnet 4.5 $2,500" when per-model budgets are known.
   function budgetTitle(w: RateLimitWindow): string {
-    if (w.budgetUsd) return "Included in the plan";
+    if (w.budgetUsd) return $tr.includedInPlan;
     const models = budgetFor(w)?.models ?? [];
     if (models.length === 0) return "Plan budget at API prices (rough until more usage is recorded)";
     return models.map((m) => `${m.model} ${formatCostRange(m.usd, m.usd)}`).join(" · ");
@@ -118,11 +119,11 @@
 
   /** Credits sit in the header as a pill, like the plan, so they do not cost a row. */
   function creditsLabel(credits: CreditsInfo): string {
-    if (credits.unlimited) return "Unlimited credits";
+    if (credits.unlimited) return $tr.unlimitedCredits;
     // Claude's usage credits are a USD balance; Codex counts credits.
-    if (credits.balance != null && rateLimits.provider === "claude") return `${formatCost(credits.balance)} credits`;
-    if (credits.balance != null) return `${Math.round(credits.balance).toLocaleString()} credits`;
-    return credits.hasCredits ? "Credits available" : "No credits";
+    if (credits.balance != null && rateLimits.provider === "claude") return `${formatCost(credits.balance)} ${$tr.creditsSuffix}`;
+    if (credits.balance != null) return `${Math.round(credits.balance).toLocaleString()} ${$tr.creditsSuffix}`;
+    return credits.hasCredits ? $tr.creditsAvailable : $tr.noCredits;
   }
 
   // Refresh "Resets in", pace and the reset timeline every 30s while shown, and at once on show.
@@ -167,7 +168,7 @@
 
   function resetsIn(isoString: string | null): string {
     void refreshTick;
-    return rateLimitWindowResetLabel(rateLimits, isoString);
+    return localizeResetLabel(rateLimitWindowResetLabel(rateLimits, isoString), $locale);
   }
 
   // Multi-day bars (weekly, Cursor's monthly) pace against today's plan instead
@@ -238,9 +239,9 @@
     const delta = paceDelta(w, windowHours);
     if (delta === null) return "";
     const abs = Math.abs(Math.round(delta));
-    if (abs < 2) return "on pace";
-    if (delta > 0) return `${abs}% under`;
-    return `${abs}% over`;
+    if (abs < 2) return $tr.onPace;
+    if (delta > 0) return $tr.pctUnder(abs);
+    return $tr.pctOver(abs);
   }
 
   function etaToLimit(w: RateLimitWindow, windowHours: number): string {
@@ -257,7 +258,7 @@
     const etaMs = ((100 - w.utilization) * elapsedMs) / w.utilization;
     // Only warn if you'll exhaust before the window resets
     if (etaMs >= remainingMs || etaMs < 300_000) return "";
-    return `limit in ~${formatDuration(etaMs)}`;
+    return $tr.limitIn(localizeDuration(formatDuration(etaMs), $locale));
   }
 
   function paceColor(w: RateLimitWindow, windowHours: number): string {
@@ -322,7 +323,7 @@
       <span class="ub-estimate-text">{notice}</span>
       {#if signedOut}
         <button type="button" class="ub-signin" disabled={signingIn} title={signInTitle} onclick={signIn}>
-          {signingIn ? "Waiting for browser…" : "Sign in"}
+          {signingIn ? $tr.waitingForBrowser : $tr.signIn}
         </button>
       {/if}
     </div>
@@ -337,10 +338,10 @@
       {@const pace = plan ? "" : paceLabel(w, hours)}
       {@const tickAt = plan ? Math.min(w.utilization - plan.usedTodayPercent + plan.targetPercent, 100) : 0}
       {@const eta = etaToLimit(w, hours)}
-      {@const details = [w.estimated ? "Estimated from tracked spend" : "", budget, budget ? budgetTitle(w) : "", plan ? planTitle(plan) : "", eta, resetsIn(w.resetsAt)].filter(Boolean).join("\n")}
+      {@const details = [w.estimated ? $tr.estimatedFromSpend : "", budget, budget ? budgetTitle(w) : "", plan ? planTitle(plan) : "", eta, resetsIn(w.resetsAt)].filter(Boolean).join("\n")}
       <div class="ub-row" title={details}>
         <div class="ub-head">
-          <span class="ub-label">{w.label}</span>
+          <span class="ub-label">{localizeWindowLabel(w.label, $locale)}</span>
           <div class="ub-head-right">
             {#if pace}
               <span
@@ -368,7 +369,7 @@
             class="ub-sub"
             class:ub-sub-end={tickAt < 50}
           >
-            <span class="ub-plan-label" style="left: {Math.min(Math.max(tickAt, 10), 90)}%">Recommended</span>
+            <span class="ub-plan-label" style="left: {Math.min(Math.max(tickAt, 10), 90)}%">{$tr.recommended}</span>
             {#if eta}
               <span class="ub-eta" style="color: {utilizationColor(w.utilization)}">{eta}</span>
             {:else}
@@ -399,20 +400,20 @@
     <div class="ub-empty" class:error={viewState === "error"}>
       <div class="ub-empty-title">
         {#if viewState === "error" && hasActiveCooldown}
-          Rate-limited
+          {$tr.rateLimited}
         {:else if viewState === "error"}
-          Rate limits unavailable
+          {$tr.rateLimitsUnavailable}
         {:else if viewState === "idle"}
-          No current usage
+          {$tr.noCurrentUsage}
         {:else}
-          No rate limit data
+          {$tr.noRateLimitData}
         {/if}
       </div>
       <div class="ub-empty-text">{emptySummary()}</div>
       {#if signedOut}
         <div class="ub-empty-actions">
           <button type="button" class="ub-signin" disabled={signingIn} title={signInTitle} onclick={signIn}>
-            {signingIn ? "Waiting for browser…" : "Sign in to Claude Code"}
+            {signingIn ? $tr.waitingForBrowser : $tr.signInToClaude}
           </button>
         </div>
         {#if signInError}<div class="ub-signin-error">{signInError}</div>{/if}
@@ -423,7 +424,7 @@
   {#if rateLimits.extraUsage?.isEnabled}
     <div class="ub-row">
       <div class="ub-head">
-        <span class="ub-label">{rateLimits.provider === "cursor" ? "On-demand" : "Extra Usage"}</span>
+        <span class="ub-label">{rateLimits.provider === "cursor" ? $tr.onDemand : $tr.extraUsage}</span>
         <span class="ub-val">{formatCreditAmount(rateLimits.extraUsage.usedCredits)} / {formatCreditAmount(rateLimits.extraUsage.monthlyLimit)}</span>
       </div>
       <div class="ub-track">
@@ -432,16 +433,16 @@
           style="width: {Math.min((rateLimits.extraUsage.utilization ?? 0), 100)}%; background: {utilizationColor(rateLimits.extraUsage.utilization ?? 0)}; opacity: {utilizationFillOpacity(rateLimits.extraUsage.utilization ?? 0)}; --bar-delay: {rateLimits.windows.length * 0.09 + 0.04}s;"
         ></div>
       </div>
-      <div class="ub-sub">{rateLimits.provider === "cursor" ? "On-demand spend limit" : "Monthly overuse budget"}</div>
+      <div class="ub-sub">{rateLimits.provider === "cursor" ? $tr.onDemandLimit : $tr.monthlyOveruseBudget}</div>
     </div>
   {/if}
 
   {#if resetTimeline}
     <div class="ub-row">
       <div class="ub-head">
-        <span class="ub-label">Resets</span>
+        <span class="ub-label">{$tr.resets}</span>
         <span class="ub-val">
-          {resetTimeline.available} available{#if resetTimeline.nextLeftLabel}<span class="ub-val-dim">· next in {resetTimeline.nextLeftLabel}</span>{/if}
+          {$tr.availableCount(resetTimeline.available)}{#if resetTimeline.nextLeftLabel}<span class="ub-val-dim">{$tr.nextIn(localizeDuration(resetTimeline.nextLeftLabel, $locale))}</span>{/if}
         </span>
       </div>
       {#if resetTimeline.markers.length > 0}

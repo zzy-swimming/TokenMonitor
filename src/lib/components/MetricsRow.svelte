@@ -1,6 +1,7 @@
 <script lang="ts">
   import { formatCost, formatTokens } from "../utils/format.js";
   import { settings } from "../stores/settings.js";
+  import { tr } from "../i18n/index.js";
   import type { UsagePayload } from "../types/index.js";
 
   interface Props { data: UsagePayload }
@@ -60,13 +61,13 @@
     if (!cs || cs.edit_cost_share == null || cs.edit_sessions >= cs.total_sessions) return null;
     const pct = cs.edit_cost_share * 100;
     const share = pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`;
-    return `from ${cs.edit_sessions} of ${cs.total_sessions} sessions · ${share} of cost`;
+    return $tr.editScope(cs.edit_sessions, cs.total_sessions, share);
   });
 
   let compAriaLabel = $derived(
     compTotal > 0
-      ? `File edits, share of lines added and removed: code ${formatShare(compPcts.code)}, docs ${formatShare(compPcts.docs)}, config ${formatShare(compPcts.config)}, other ${formatShare(compPcts.other)}${scopeLabel ? `, ${scopeLabel}` : ""}`
-      : "No observed file edits"
+      ? `${$tr.fileEdits}, ${$tr.fileEditsNote}: ${$tr.compCode} ${formatShare(compPcts.code)}, ${$tr.compDocs} ${formatShare(compPcts.docs)}, ${$tr.compConfig} ${formatShare(compPcts.config)}, ${$tr.compOther} ${formatShare(compPcts.other)}${scopeLabel ? `, ${scopeLabel}` : ""}`
+      : $tr.noData
   );
 
   function formatShare(pct: number): string {
@@ -80,22 +81,22 @@
     <div class="m" class:alert={overBudget} class:live={isLive}>
       <div class="m-v">{formatCost(data.total_cost)}</div>
       <div class="m-l">
-        {#if isLive}<span class="live-dot"></span>{/if}{overBudget ? "Over budget" : "Cost"}
+        {#if isLive}<span class="live-dot"></span>{/if}{overBudget ? $tr.overBudget : $tr.cost}
       </div>
       {#if isLive && burnRate > 0}
         <div class="m-s">{formatCost(burnRate)}/h</div>
       {:else if hasChanges}
         <div class="m-s">
-          <span class="ch-plus">+{cs?.added_lines}</span><span class="ch-slash"> / </span><span class="ch-minus">&minus;{cs?.removed_lines}</span><span class="ch-sep"> &middot; {cs?.files_touched} files</span>
+          <span class="ch-plus">+{cs?.added_lines}</span><span class="ch-slash"> / </span><span class="ch-minus">&minus;{cs?.removed_lines}</span><span class="ch-sep"> &middot; {$tr.filesUnit(cs?.files_touched ?? 0)}</span>
         </div>
       {/if}
     </div>
 
     <div class="m">
       <div class="m-v">{formatTokens(data.total_tokens)}</div>
-      <div class="m-l">Tokens</div>
+      <div class="m-l">{$tr.tokens}</div>
       {#if data.input_tokens > 0 || data.output_tokens > 0 || cacheTotal > 0}
-        <div class="m-s">{inLabel} in &middot; {outLabel} out{#if cacheTotal > 0} &middot; {cacheLabel} cache{/if}</div>
+        <div class="m-s">{inLabel} {$tr.tokIn} &middot; {outLabel} {$tr.tokOut}{#if cacheTotal > 0} &middot; {cacheLabel} {$tr.tokCache}{/if}</div>
       {/if}
     </div>
   </div>
@@ -104,11 +105,11 @@
   {#if compTotal > 0}
     <div class="m met-comp">
       <div class="comp-head">
-        <span>File edits</span>
+        <span>{$tr.fileEdits}</span>
         <span class="comp-eff">{effLabel}</span>
       </div>
-      <div class="comp-note">Share of lines added + removed</div>
-      <div class="comp-bar" role="img" aria-label={compAriaLabel} title="Observed file edits grouped by file type. Other includes data and unrecognized files. Session purpose and token use are not inferred from edits.">
+      <div class="comp-note">{$tr.fileEditsNote}</div>
+      <div class="comp-bar" role="img" aria-label={compAriaLabel} title={$tr.fileEditsTitle}>
         {#if compPcts.code > 0}
           <div class="comp-seg" style="width:{compPcts.code}%;background:var(--comp-code)"></div>
         {/if}
@@ -123,11 +124,11 @@
         {/if}
       </div>
       <div class="comp-legend">
-        {#if compPcts.code > 0}<span class="comp-item"><span class="comp-dot" style="background:var(--comp-code)"></span>code {formatShare(compPcts.code)}</span>{/if}
-        {#if compPcts.docs > 0}<span class="comp-item"><span class="comp-dot" style="background:var(--comp-docs)"></span>docs {formatShare(compPcts.docs)}</span>{/if}
-        {#if compPcts.config > 0}<span class="comp-item"><span class="comp-dot" style="background:var(--comp-config)"></span>config {formatShare(compPcts.config)}</span>{/if}
-        {#if compPcts.other > 0}<span class="comp-item"><span class="comp-dot" style="background:var(--comp-other)"></span>other {formatShare(compPcts.other)}</span>{/if}
-        {#if scopeLabel}<span class="comp-scope" title="Sessions with observed file edits. Their cost includes all work within those sessions.">{scopeLabel}</span>{/if}
+        {#if compPcts.code > 0}<span class="comp-item"><span class="comp-dot" style="background:var(--comp-code)"></span>{$tr.compCode} {formatShare(compPcts.code)}</span>{/if}
+        {#if compPcts.docs > 0}<span class="comp-item"><span class="comp-dot" style="background:var(--comp-docs)"></span>{$tr.compDocs} {formatShare(compPcts.docs)}</span>{/if}
+        {#if compPcts.config > 0}<span class="comp-item"><span class="comp-dot" style="background:var(--comp-config)"></span>{$tr.compConfig} {formatShare(compPcts.config)}</span>{/if}
+        {#if compPcts.other > 0}<span class="comp-item"><span class="comp-dot" style="background:var(--comp-other)"></span>{$tr.compOther} {formatShare(compPcts.other)}</span>{/if}
+        {#if scopeLabel}<span class="comp-scope" title={$tr.fileEditsTitle}>{scopeLabel}</span>{/if}
       </div>
     </div>
   {/if}

@@ -17,6 +17,7 @@
 
   import { isWindows } from "../utils/platform.js";
   import { invoke } from "@tauri-apps/api/core";
+  import { tr } from "../i18n/index.js";
 
   let detailAbove = $state(false);
 
@@ -75,7 +76,7 @@
     return unsub;
   });
 
-  let segmentNoun = $derived(
+  let segmentNoun = $derived<"device" | "project" | "model">(
     $chartSegmentMode === "device" && deviceBuckets
       ? "device"
       : $chartSegmentMode === "project" && projectBuckets
@@ -551,7 +552,7 @@
 >
   <div class="ch-top">
     <div class="ch-left">
-      <span class="ch-t">{byTokens ? "Tokens" : "Cost"} by {segmentNoun}</span>
+      <span class="ch-t">{$tr.chartTitle(byTokens, segmentNoun)}</span>
       {#if $chartMode === "line" && hasTotalLine}
         <!-- Legend chip for the total line: labels it and toggles it -->
         <button
@@ -559,7 +560,7 @@
           class="total-chip"
           class:on={showTotal}
           aria-pressed={showTotal}
-          title={showTotal ? "Hide the total line" : "Show the total line"}
+          title={showTotal ? $tr.hideTotalLine : $tr.showTotalLine}
           onclick={toggleTotal}
           transition:fade={{ duration: prefersReducedMotion() ? 0 : 120 }}
         >
@@ -572,23 +573,23 @@
             <circle class="swatch-ring" cx="7" cy="3" r="1.75"/>
             <circle class="swatch-fill" cx="7" cy="3" r="2.25"/>
           </svg>
-          Total
+          {$tr.total}
         </button>
       {/if}
     </div>
     <div class="ch-right">
       <div class="mode-toggle seg-toggle">
-        <button type="button" class:on={!byTokens} aria-pressed={!byTokens} title="Show cost" onclick={() => chartMetric.set("cost")}>{currencySymbol()}</button>
-        <button type="button" class:on={byTokens} aria-pressed={byTokens} title="Show tokens" onclick={() => chartMetric.set("tokens")}>T</button>
+        <button type="button" class:on={!byTokens} aria-pressed={!byTokens} title={$tr.showCost} onclick={() => chartMetric.set("cost")}>{currencySymbol()}</button>
+        <button type="button" class:on={byTokens} aria-pressed={byTokens} title={$tr.showTokens} onclick={() => chartMetric.set("tokens")}>T</button>
       </div>
       {#if deviceBuckets || projectBuckets}
         <div class="mode-toggle seg-toggle">
-          <button type="button" class:on={$chartSegmentMode === "model"} title="By model" onclick={() => { logger.info("chart", "Segment: model"); chartSegmentMode.set("model"); }}>M</button>
+          <button type="button" class:on={$chartSegmentMode === "model"} title={$tr.byModel} onclick={() => { logger.info("chart", "Segment: model"); chartSegmentMode.set("model"); }}>M</button>
           {#if deviceBuckets}
-            <button type="button" class:on={$chartSegmentMode === "device"} title="By device" onclick={() => { logger.info("chart", "Segment: device"); chartSegmentMode.set("device"); }}>D</button>
+            <button type="button" class:on={$chartSegmentMode === "device"} title={$tr.byDevice} onclick={() => { logger.info("chart", "Segment: device"); chartSegmentMode.set("device"); }}>D</button>
           {/if}
           {#if projectBuckets}
-            <button type="button" class:on={$chartSegmentMode === "project"} title="By project" onclick={() => { logger.info("chart", "Segment: project"); chartSegmentMode.set("project"); }}>P</button>
+            <button type="button" class:on={$chartSegmentMode === "project"} title={$tr.byProject} onclick={() => { logger.info("chart", "Segment: project"); chartSegmentMode.set("project"); }}>P</button>
           {/if}
         </div>
       {/if}
@@ -596,9 +597,9 @@
         <button
           type="button"
           class:on={$chartMode === "bar"}
-          aria-label="Show bar chart"
+          aria-label={$tr.showBarChart}
           aria-pressed={$chartMode === "bar"}
-          title="Show bar chart"
+          title={$tr.showBarChart}
           onclick={() => { logger.info("chart", "Mode: bar"); chartMode.set("bar"); }}
         >
           <svg width="10" height="10" viewBox="0 0 10 10">
@@ -610,9 +611,9 @@
         <button
           type="button"
           class:on={$chartMode === "line"}
-          aria-label="Show line chart"
+          aria-label={$tr.showLineChart}
           aria-pressed={$chartMode === "line"}
-          title="Show line chart"
+          title={$tr.showLineChart}
           onclick={() => { logger.info("chart", "Mode: line"); chartMode.set("line"); }}
         >
           <svg width="10" height="10" viewBox="0 0 10 10">
@@ -622,9 +623,9 @@
         <button
           type="button"
           class:on={$chartMode === "pie"}
-          aria-label="Show pie chart"
+          aria-label={$tr.showPieChart}
           aria-pressed={$chartMode === "pie"}
-          title="Show pie chart"
+          title={$tr.showPieChart}
           onclick={() => { logger.info("chart", "Mode: pie"); chartMode.set("pie"); }}
         >
           <svg width="10" height="10" viewBox="0 0 10 10">
@@ -694,7 +695,7 @@
             onmouseleave={() => sliceHover.clear()}
           >
             {#if arcs.length === 0}
-              <div class="pie-empty-state">No data</div>
+              <div class="pie-empty-state">{$tr.noData}</div>
             {:else}
               {@const focus = hoveredSlice >= 0 ? arcs[hoveredSlice] : null}
               <svg viewBox="0 0 {PIE_VB} {PIE_VB}" preserveAspectRatio="xMidYMid meet" class="pie-donut">
@@ -713,7 +714,7 @@
                   {/each}
                 </g>
                 <text x={PIE_CX} y={PIE_CY - 5} text-anchor="middle" dominant-baseline="central" class="pie-center-label">
-                  {focus ? focus.name : "Total"}
+                  {focus ? focus.name : $tr.total}
                 </text>
                 <text x={PIE_CX} y={PIE_CY + 7} text-anchor="middle" dominant-baseline="central" class="pie-center-value">
                   {focus ? `${(focus.pct * 100).toFixed(1)}%` : fmtVal(total)}

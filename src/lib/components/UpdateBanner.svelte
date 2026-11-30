@@ -6,6 +6,7 @@
     dismissBanner,
   } from "../stores/updater.js";
   import { openUrl } from "@tauri-apps/plugin-opener";
+  import { tr } from "../i18n/index.js";
 
   let installing = $state(false);
   let installError = $state<string | null>(null);
@@ -54,26 +55,26 @@
     <span class="dot" aria-hidden="true"></span>
 
     {#if installError}
-      <span class="label">Update failed</span>
+      <span class="label">{$tr.updateFailed}</span>
       <span class="error-msg" title={installError}>{installError}</span>
       <span class="spacer"></span>
-      <button class="action primary" onclick={onUpdate}>Retry</button>
-      <button class="icon" onclick={onDismiss} aria-label="Dismiss">×</button>
+      <button class="action primary" onclick={onUpdate}>{$tr.retry}</button>
+      <button class="icon" onclick={onDismiss} aria-label={$tr.dismiss}>×</button>
     {:else if installing}
-      <span class="label">Installing v{available.version}</span>
+      <span class="label">{$tr.installingVersion(available.version)}</span>
       {#if progress?.percent != null}
         <span class="percent">{progress.percent.toFixed(0)}%</span>
       {:else}
         <span class="percent">…</span>
       {/if}
     {:else}
-      <span class="label">Update v{available.version} available</span>
+      <span class="label">{$tr.updateAvailable(available.version)}</span>
       <span class="spacer"></span>
       <button class="action primary" onclick={onUpdate}>
-        {manualInstall ? "Download" : "Install"}
+        {manualInstall ? $tr.download : $tr.install}
       </button>
-      <button class="action" onclick={onSkip}>Skip</button>
-      <button class="icon" onclick={onDismiss} aria-label="Dismiss">×</button>
+      <button class="action" onclick={onSkip}>{$tr.skip}</button>
+      <button class="icon" onclick={onDismiss} aria-label={$tr.dismiss}>×</button>
     {/if}
 
     {#if installing && progress?.percent != null}

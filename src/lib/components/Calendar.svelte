@@ -16,6 +16,7 @@
   import { rateLimitsData } from "../stores/rateLimits.js";
   import { getUsageProviderPlanTierCost, isRateLimitProvider, resolveUsageScope } from "../providerMetadata.js";
   import { logger } from "../utils/logger.js";
+  import { tr } from "../i18n/index.js";
   import type { MonthlyUsagePayload, RateLimitsPayload, UsageProvider } from "../types/index.js";
 
   interface Props {
@@ -106,12 +107,7 @@
   }
 
   // Calendar grid helpers
-  const MONTH_NAMES = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-  ];
-
-  let monthLabel = $derived(`${MONTH_NAMES[viewMonth - 1]} ${viewYear}`);
+  let monthLabel = $derived($tr.formatMonthTitle(viewYear, viewMonth));
 
   let isCurrentMonth = $derived.by(() => {
     const now = new Date();
@@ -126,8 +122,10 @@
     const monBased = (jsDay + 6) % 7; // Monday = 0 … Sunday = 6
     return (monBased - weekStartIndex + 7) % 7;
   });
-  const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
-  let dayHeaders = $derived([...DAY_LETTERS.slice(weekStartIndex), ...DAY_LETTERS.slice(0, weekStartIndex)]);
+  let dayHeaders = $derived([
+    ...$tr.weekdayHeaders.slice(weekStartIndex),
+    ...$tr.weekdayHeaders.slice(0, weekStartIndex),
+  ]);
 
   // Build cost lookup from data
   let costByDay = $derived.by(() => {
@@ -176,7 +174,7 @@
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="15 18 9 12 15 6"></polyline>
       </svg>
-      <span>Calendar</span>
+      <span>{$tr.calendar}</span>
     </button>
   </div>
 
@@ -197,15 +195,15 @@
         <div class="usage-warning-header">
           <div class="usage-warning-title">
             {#if data.usage_source === "mixed"}
-              Mixed usage sources
+              {$tr.mixedUsageSources}
             {:else}
-              Using legacy usage calculation
+              {$tr.legacyUsageCalc}
             {/if}
           </div>
           <button
             class="usage-warning-dismiss"
             onclick={() => { dismissedWarningText = data?.usage_warning ?? null; }}
-            aria-label="Dismiss warning"
+            aria-label={$tr.dismiss}
           >&times;</button>
         </div>
         <div class="usage-warning-text">{data.usage_warning}</div>
@@ -244,7 +242,7 @@
     <!-- Summary -->
     <div class="summary">
       <div class="summary-label">
-        MONTHLY USAGE
+        {$tr.monthlyUsage}
         {#if detectedPlanTier}
           <span class="plan-badge">{detectedPlanTier}</span>
         {/if}
@@ -256,7 +254,7 @@
           {#if earned >= 0}
             <span class="summary-earned positive">+{formatCost(earned)}</span>
           {:else}
-            <span class="summary-earned negative">{formatCost(Math.abs(earned))} remaining</span>
+            <span class="summary-earned negative">{formatCost(Math.abs(earned))} {$tr.remainingSuffix}</span>
           {/if}
         {/if}
       </div>

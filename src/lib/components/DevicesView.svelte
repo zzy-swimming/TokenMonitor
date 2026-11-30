@@ -13,6 +13,7 @@
   import { settings } from "../stores/settings.js";
   import { formatCost, formatModelCost, formatTimeAgo, deviceColor, deviceDisplayNames } from "../utils/format.js";
   import { activePeriod, activeOffset, activeProvider } from "../stores/usage.js";
+  import { tr, locale, localizeTimeAgo } from "../i18n/index.js";
   import type { DeviceUsagePayload, DeviceSummary } from "../types/index.js";
 
   interface Props {
@@ -131,7 +132,7 @@
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="15 18 9 12 15 6"></polyline>
       </svg>
-      <span>Devices</span>
+      <span>{$tr.devices}</span>
     </button>
     {#if data}
       <span class="total">{formatCost(data.total_cost)}</span>
@@ -140,7 +141,7 @@
 
   <div class="scroll">
     {#if loading}
-      <div class="skeleton-cards" aria-busy="true" aria-label="Loading devices">
+      <div class="skeleton-cards" aria-busy="true" aria-label={$tr.loadingDevices}>
         {#each [1, 2, 3] as _}
           <div class="skeleton-card">
             <div class="skeleton-row">
@@ -163,9 +164,9 @@
           <line x1="15" y1="9" x2="9" y2="15"></line>
           <line x1="9" y1="9" x2="15" y2="15"></line>
         </svg>
-        <div class="error-title">Failed to load devices</div>
+        <div class="error-title">{$tr.failedToLoadDevices}</div>
         <div class="error-text">{error}</div>
-        <button class="retry-btn" type="button" onclick={fetchDeviceData}>Retry</button>
+        <button class="retry-btn" type="button" onclick={fetchDeviceData}>{$tr.retry}</button>
       </div>
     {:else if sortedDevices.length > 0}
       {#each sortedDevices as device (device.device)}
@@ -183,7 +184,7 @@
               ></span>
               <span class="device-name">{deviceNames.get(device.device) ?? device.device}</span>
               {#if device.is_local}
-                <span class="local-badge">This device</span>
+                <span class="local-badge">{$tr.thisDevice}</span>
               {/if}
             </div>
             <div class="device-cost-row">
@@ -201,7 +202,7 @@
           </div>
 
           {#if !device.is_local && device.last_synced}
-            <div class="last-synced">Synced {formatTimeAgo(device.last_synced)}{#if device.remote_tz} · {formatTzOffset(device.remote_tz)}{/if}</div>
+            <div class="last-synced">{$tr.syncedPrefix}{localizeTimeAgo(formatTimeAgo(device.last_synced), $locale)}{#if device.remote_tz} · {formatTzOffset(device.remote_tz)}{/if}</div>
           {/if}
 
           {#if device.error_message}
@@ -226,8 +227,8 @@
           <line x1="8" y1="21" x2="16" y2="21"></line>
           <line x1="12" y1="17" x2="12" y2="21"></line>
         </svg>
-        <div class="empty-title">No device data</div>
-        <div class="empty-text">Configure SSH hosts in Settings to see remote device costs.</div>
+        <div class="empty-title">{$tr.noDeviceData}</div>
+        <div class="empty-text">{$tr.configureSshHint}</div>
       </div>
     {/if}
   </div>
@@ -247,12 +248,12 @@
             <polyline points="1 20 1 14 7 14"></polyline>
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
           </svg>
-          {syncing ? "Syncing..." : "Sync All"}
+          {syncing ? $tr.syncing : $tr.syncAll}
         </button>
       {/if}
       {#if onSettings}
         <button class="settings-link" type="button" onclick={onSettings}>
-          Settings
+          {$tr.settings}
         </button>
       {/if}
     </div>

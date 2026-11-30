@@ -78,6 +78,7 @@
   import { setupAppEventListeners } from "./lib/appEventListeners.js";
   import { isWindows } from "./lib/utils/platform.js";
   import { installStatusline, checkStatusline, type InstalledState } from "./lib/permissions/statusline.js";
+  import { tr, localizeHeaderLabel } from "./lib/i18n/index.js";
 
   import Toggle from "./lib/components/Toggle.svelte";
   import TimeTabs from "./lib/components/TimeTabs.svelte";
@@ -230,7 +231,7 @@
   let headerToggleOptions = $derived.by(() =>
     getVisibleHeaderProviders(headerTabs).map((value) => ({
       value,
-      label: headerTabs[value].label,
+      label: localizeHeaderLabel(value, headerTabs[value].label, $tr),
     })),
   );
   let visibleUsableRateLimitProviders = $derived.by(() =>
@@ -311,24 +312,24 @@
 
   function emptyPeriodLabel(p: UsagePeriod, o: number): string {
     if (o === 0) {
-      if (p === "day") return "Clean slate today";
-      if (p === "week") return "Nothing this week yet";
-      if (p === "month") return "Nothing this month yet";
-      return "No usage yet";
+      if (p === "day") return $tr.emptyToday;
+      if (p === "week") return $tr.emptyWeek;
+      if (p === "month") return $tr.emptyMonth;
+      return $tr.emptyGeneric;
     }
-    if (p === "day") return "A quiet day";
-    return "No usage data for this period";
+    if (p === "day") return $tr.emptyQuietDay;
+    return $tr.emptyPeriod;
   }
 
   function providerNotInstalledTitle(p: UsageProvider): string {
-    return `${getUsageProviderTitle(p)} not installed`;
+    return $tr.providerNotInstalled(getUsageProviderTitle(p));
   }
 
   function providerNotInstalledHint(p: UsageProvider): string {
-    if (p === "claude") return "Install Claude Code CLI to start tracking usage.";
-    if (p === "codex") return "Install Codex CLI to start tracking usage.";
-    if (p === "cursor") return "Install Cursor IDE to start tracking usage.";
-    return "Install the provider to start tracking usage.";
+    if (p === "claude") return $tr.installClaudeHint;
+    if (p === "codex") return $tr.installCodexHint;
+    if (p === "cursor") return $tr.installCursorHint;
+    return $tr.installGenericHint;
   }
 
   async function loadInitialData() {
@@ -1005,7 +1006,7 @@
         {#if placeholderLoading}
           <div class="loading">
             <div class="spinner"></div>
-            <div class="loading-text">Loading data...</div>
+            <div class="loading-text">{$tr.loadingData}</div>
           </div>
         {:else}
           <div class="data-content" style:animation-name={dataTransitionCounter > 1 ? 'contentFade' : 'none'}>
@@ -1013,11 +1014,11 @@
           {#if data.usage_warning && data.usage_warning !== dismissedWarningText}
             <div class="usage-warning">
               <div class="usage-warning-header">
-                <div class="usage-warning-title">Usage warning</div>
+                <div class="usage-warning-title">{$tr.usageWarning}</div>
                 <button
                   class="usage-warning-dismiss"
                   onclick={() => { dismissedWarningText = data?.usage_warning ?? null; }}
-                  aria-label="Dismiss warning"
+                  aria-label={$tr.dismiss}
                 >&times;</button>
               </div>
               <div class="usage-warning-text">{data.usage_warning}</div>
@@ -1026,18 +1027,18 @@
           {#if refreshError}
             <div class="usage-warning">
               <div class="usage-warning-header">
-                <div class="usage-warning-title">Refresh failed</div>
+                <div class="usage-warning-title">{$tr.refreshFailed}</div>
                 <button
                   class="usage-warning-dismiss"
                   onclick={() => usageRefreshError.set(null)}
-                  aria-label="Dismiss refresh error"
+                  aria-label={$tr.dismiss}
                 >&times;</button>
               </div>
               <div class="usage-warning-text">{refreshError}</div>
               <button
                 class="usage-warning-retry"
                 onclick={() => fetchData(provider, period, offset, { silent: true })}
-              >Retry</button>
+              >{$tr.retry}</button>
             </div>
           {/if}
           <div class="hr"></div>
@@ -1057,10 +1058,10 @@
                 <div class="rate-limit-stale-banner" data-state="warn">
                   <div class="rl-stale-row">
                     <span class="rl-stale-dot" aria-hidden="true"></span>
-                    <span class="rl-stale-headline">Statusline needs attention</span>
+                    <span class="rl-stale-headline">{$tr.statuslineNeedsAttention}</span>
                   </div>
                   <div class="rl-stale-body">
-                    Reinstall the statusline to restore live updates.
+                    {$tr.statuslineReinstallHint}
                   </div>
                   <button
                     type="button"
@@ -1068,7 +1069,7 @@
                     onclick={handleInstallStatusline}
                     disabled={statuslineBusy}
                   >
-                    {statuslineBusy ? "Reinstalling…" : "Reinstall statusline"}
+                    {statuslineBusy ? $tr.reinstalling : $tr.reinstallStatusline}
                   </button>
                 </div>
               {/if}
@@ -1078,10 +1079,9 @@
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
-                <div class="rate-limit-empty-title">Live rate limits are off</div>
+                <div class="rate-limit-empty-title">{$tr.rateLimitsOffTitle}</div>
                 <div class="rate-limit-empty-text">
-                  Turn this on to see live rate-limit percentages.
-                  TokenMonitor asks Claude Code for them locally — no prompt, no extra API call.
+                  {$tr.rateLimitsOffBody}
                 </div>
                 <button
                   type="button"
@@ -1089,7 +1089,7 @@
                   onclick={handleEnableRateLimits}
                   disabled={rateLimitsEnableBusy}
                 >
-                  Enable rate limits
+                  {$tr.enableRateLimits}
                 </button>
               </div>
             {:else if rateLimitsRequest.loading}
@@ -1108,12 +1108,12 @@
                   <line x1="12" y1="8" x2="12" y2="12"></line>
                   <line x1="12" y1="16" x2="12.01" y2="16"></line>
                 </svg>
-                <div class="rate-limit-empty-title">Rate limits unavailable</div>
+                <div class="rate-limit-empty-title">{$tr.rateLimitsUnavailable}</div>
                 <div class="rate-limit-empty-text">
                   {#if isRateLimitProvider(provider) && (data.total_tokens > 0 || data.total_cost > 0)}
                     {getRateLimitIdleSummary(provider)}
                   {:else}
-                    {rateLimitsRequest.error ?? "Unable to load rate limit data right now."}
+                    {rateLimitsRequest.error ?? $tr.rateLimitsLoadError}
                   {/if}
                 </div>
               </div>
@@ -1164,7 +1164,7 @@
     {:else}
       <div class="loading">
         <div class="spinner"></div>
-        <div class="loading-text">Loading data...</div>
+        <div class="loading-text">{$tr.loadingData}</div>
       </div>
     {/if}
   </div>

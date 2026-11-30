@@ -13,6 +13,7 @@
   import { activePeriod, activeOffset, activeProvider } from "../stores/usage.js";
   import { resolveUsageScope } from "../providerMetadata.js";
   import { settings } from "../stores/settings.js";
+  import { tr } from "../i18n/index.js";
   import type { UsagePayload } from "../types/index.js";
   import Chart from "./Chart.svelte";
 
@@ -100,9 +101,9 @@
         <line x1="15" y1="9" x2="9" y2="15"></line>
         <line x1="9" y1="9" x2="15" y2="15"></line>
       </svg>
-      <div class="error-title">Failed to load data</div>
+      <div class="error-title">{$tr.failedToLoadData}</div>
       <div class="error-text">{error}</div>
-      <button class="retry-btn" type="button" onclick={fetchDeviceUsage}>Retry</button>
+      <button class="retry-btn" type="button" onclick={fetchDeviceUsage}>{$tr.retry}</button>
     </div>
   {:else if data}
     <div class="scroll">
@@ -114,7 +115,7 @@
       <!-- Model breakdown -->
       {#if sortedModels.length > 0}
         <div class="models-section">
-          <span class="models-title">Models</span>
+          <span class="models-title">{$tr.models}</span>
           <div class="model-list">
             {#each sortedModels as model (model.model_key)}
               <div class="model-row">

@@ -2,6 +2,7 @@
   import type { UsagePeriod } from "../types/index.js";
   import { periodTabs } from "../views/periodMode.js";
   import { settings } from "../stores/settings.js";
+  import { localizePeriodTab, tr } from "../i18n/index.js";
 
   interface Props {
     active: UsagePeriod;
@@ -9,7 +10,12 @@
   }
   let { active, onChange }: Props = $props();
 
-  let tabs = $derived(periodTabs($settings.rollingPeriods));
+  let tabs = $derived(
+    periodTabs($settings.rollingPeriods).map((tab) => ({
+      value: tab.value,
+      label: localizePeriodTab(tab.value, $settings.rollingPeriods, $tr),
+    })),
+  );
 
   let activeIdx = $derived(Math.max(tabs.findIndex((t) => t.value === active), 0));
 </script>
