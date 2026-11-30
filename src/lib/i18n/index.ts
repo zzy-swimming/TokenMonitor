@@ -901,3 +901,88 @@ export function localizeWindowLabel(raw: string, loc: Locale): string {
   };
   return map[raw] ?? raw;
 }
+
+const MONTH_NAME_TO_NUM: Record<string, number> = {
+  jan: 1, january: 1,
+  feb: 2, february: 2,
+  mar: 3, march: 3,
+  apr: 4, april: 4,
+  may: 5,
+  jun: 6, june: 6,
+  jul: 7, july: 7,
+  aug: 8, august: 8,
+  sep: 9, sept: 9, september: 9,
+  oct: 10, october: 10,
+  nov: 11, november: 11,
+  dec: 12, december: 12,
+};
+
+const MONTH_RE =
+  "(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
+const RANGE_SEP_RE = "(?:\\s*(?:\\u2013|\\u2014|-|to)\\s*)";
+const RE_FULL_RANGE = new RegExp(
+  `^${MONTH_RE}\\s+(\\d{1,2}),\\s*(\\d{4})${RANGE_SEP_RE}${MONTH_RE}\\s+(\\d{1,2}),\\s*(\\d{4})$`,
+  "i",
+);
+const RE_CROSS_MONTH_RANGE = new RegExp(
+  `^${MONTH_RE}\\s+(\\d{1,2})${RANGE_SEP_RE}${MONTH_RE}\\s+(\\d{1,2}),\\s*(\\d{4})$`,
+  "i",
+);
+const RE_SAME_MONTH_RANGE = new RegExp(
+  `^${MONTH_RE}\\s+(\\d{1,2})${RANGE_SEP_RE}(\\d{1,2}),\\s*(\\d{4})$`,
+  "i",
+);
+const RE_SINGLE_DAY = new RegExp(`^${MONTH_RE}\\s+(\\d{1,2}),\\s*(\\d{4})$`, "i");
+const RE_SINGLE_MONTH = new RegExp(`^${MONTH_RE}\\s+(\\d{4})$`, "i");
+
+export function localizePeriodLabel(raw: string, loc: Locale): string {
+  if (loc !== "zh" || !raw) return raw;
+  const s = raw.trim();
+
+  const fullRange = s.match(RE_FULL_RANGE);
+  if (fullRange) {
+    const [, m1, d1, y1, m2, d2, y2] = fullRange;
+    const mn1 = MONTH_NAME_TO_NUM[m1.toLowerCase()];
+    const mn2 = MONTH_NAME_TO_NUM[m2.toLowerCase()];
+    const day1 = Number(d1);
+    const day2 = Number(d2);
+    if (y1 !== y2) return `${y1}年${mn1}月${day1}日 – ${y2}年${mn2}月${day2}日`;
+    if (mn1 !== mn2) return `${y1}年${mn1}月${day1}日 – ${mn2}月${day2}日`;
+    return day1 === day2 ? `${y1}年${mn1}月${day1}日` : `${y1}年${mn1}月${day1}日 – ${day2}日`;
+  }
+
+  const crossMonth = s.match(RE_CROSS_MONTH_RANGE);
+  if (crossMonth) {
+    const [, m1, d1, m2, d2, y] = crossMonth;
+    const mn1 = MONTH_NAME_TO_NUM[m1.toLowerCase()];
+    const mn2 = MONTH_NAME_TO_NUM[m2.toLowerCase()];
+    return `${y}年${mn1}月${Number(d1)}日 – ${mn2}月${Number(d2)}日`;
+  }
+
+  const sameMonth = s.match(RE_SAME_MONTH_RANGE);
+  if (sameMonth) {
+    const [, m, d1, d2, y] = sameMonth;
+    const mn = MONTH_NAME_TO_NUM[m.toLowerCase()];
+    const day1 = Number(d1);
+    const day2 = Number(d2);
+    return day1 === day2 ? `${y}年${mn}月${day1}日` : `${y}年${mn}月${day1}日 – ${day2}日`;
+  }
+
+  const singleDay = s.match(RE_SINGLE_DAY);
+  if (singleDay) {
+    const [, m, d, y] = singleDay;
+    return `${y}年${MONTH_NAME_TO_NUM[m.toLowerCase()]}月${Number(d)}日`;
+  }
+
+  const singleMonth = s.match(RE_SINGLE_MONTH);
+  if (singleMonth) {
+    const [, m, y] = singleMonth;
+    return `${y}年${MONTH_NAME_TO_NUM[m.toLowerCase()]}月`;
+  }
+
+  if (/^\d{4}$/.test(s)) {
+    return `${s}年`;
+  }
+
+  return raw;
+}

@@ -4,6 +4,7 @@ import {
   detectSystemLocale,
   localizeDuration,
   localizeHeaderLabel,
+  localizePeriodLabel,
   localizePeriodTab,
   localizeResetLabel,
   localizeTimeAgo,
@@ -54,5 +55,18 @@ describe("i18n locale resolution and helpers", () => {
     expect(localizeResetLabel("Resets in 1d 3h", "zh")).toBe("1天3小时后重置");
     expect(localizeResetLabel("Resetting...", "zh")).toBe("正在重置…");
     expect(localizeWindowLabel("Weekly", "zh")).toBe("每周限额");
+  });
+
+  it("localizes all backend period_label date formats in zh and preserves en", () => {
+    expect(localizePeriodLabel("November 30, 2026", "zh")).toBe("2026年11月30日");
+    expect(localizePeriodLabel("November 30, 2026", "en")).toBe("November 30, 2026");
+    expect(localizePeriodLabel("Jan 1 – Nov 30, 2026", "zh")).toBe("2026年1月1日 – 11月30日");
+    expect(localizePeriodLabel("January 1 to November 30, 2026", "zh")).toBe("2026年1月1日 – 11月30日");
+    expect(localizePeriodLabel("Nov 1 – 30, 2026", "zh")).toBe("2026年11月1日 – 30日");
+    expect(localizePeriodLabel("Nov 30 – 30, 2026", "zh")).toBe("2026年11月30日");
+    expect(localizePeriodLabel("Dec 28, 2026 – Jan 3, 2027", "zh")).toBe("2026年12月28日 – 2027年1月3日");
+    expect(localizePeriodLabel("Nov 23, 2026 – Nov 30, 2026", "zh")).toBe("2026年11月23日 – 30日");
+    expect(localizePeriodLabel("October 2026", "zh")).toBe("2026年10月");
+    expect(localizePeriodLabel("2025", "zh")).toBe("2025年");
   });
 });

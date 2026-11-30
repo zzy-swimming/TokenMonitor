@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tr } from "../i18n/index.js";
+  import { tr, locale, localizePeriodLabel } from "../i18n/index.js";
 
   interface Props {
     periodLabel: string;
@@ -27,7 +27,7 @@
     onclick={onReset}
     disabled={isAtPresent}
     aria-label={$tr.returnToCurrent}
-  >{periodLabel}</button>
+  >{localizePeriodLabel(periodLabel, $locale)}</button>
 
   <button
     class="arrow"
